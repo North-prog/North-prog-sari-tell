@@ -134,7 +134,7 @@ export class AdminCatalogService {
         purchasePrice: dto.purchasePrice === undefined ? 0n : BigInt(dto.purchasePrice),
         compareAtPrice: dto.compareAtPrice === undefined ? null : BigInt(dto.compareAtPrice),
         barcode: dto.barcode,
-        optionValues: dto.optionValues as Prisma.InputJsonValue | undefined,
+        ...(dto.optionValues !== undefined ? { optionValues: dto.optionValues as Prisma.InputJsonValue } : {}),
         weightGrams: dto.weightGrams,
         isActive: dto.isActive ?? true
       }
@@ -163,7 +163,7 @@ export class AdminCatalogService {
         ...(dto.purchasePrice !== undefined ? { purchasePrice: BigInt(dto.purchasePrice) } : {}),
         ...(dto.compareAtPrice !== undefined ? { compareAtPrice: dto.compareAtPrice === null ? null : BigInt(dto.compareAtPrice) } : {}),
         ...(dto.barcode !== undefined ? { barcode: dto.barcode } : {}),
-        ...(dto.optionValues !== undefined ? { optionValues: dto.optionValues as Prisma.InputJsonValue } : {}),
+        ...(dto.optionValues !== undefined ? { optionValues: dto.optionValues === null ? Prisma.DbNull : dto.optionValues as Prisma.InputJsonValue } : {}),
         ...(dto.weightGrams !== undefined ? { weightGrams: dto.weightGrams } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {})
       }

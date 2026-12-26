@@ -118,7 +118,7 @@ export default function AdminPanel() {
   async function savePrice(variant: Variant) {
     const selling = priceDrafts[variant.id];
     const purchase = purchaseDrafts[variant.id];
-    if ((!selling && !purchase) || (selling && !/^\\d+$/.test(selling)) || (purchase && !/^\\d+$/.test(purchase))) {
+    if ((!selling && !purchase) || (selling && !/^\d+$/.test(selling)) || (purchase && !/^\d+$/.test(purchase))) {
       setError("حداقل یکی از قیمت‌ها را با عدد صحیح و بر حسب ریال وارد کنید.");
       return;
     }

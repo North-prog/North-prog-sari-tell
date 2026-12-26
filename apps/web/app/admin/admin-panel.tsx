@@ -11,7 +11,7 @@ type ApiList<T> = { data: T[]; meta?: { total: number; page: number; pageCount: 
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const money = (value: string | number) => new Intl.NumberFormat("fa-IR").format(Number(value || 0));
-const slugify = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "-").replace(/^-|-$/g, "");
+const slugify = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default function AdminPanel() {
   const [token, setToken] = useState("");

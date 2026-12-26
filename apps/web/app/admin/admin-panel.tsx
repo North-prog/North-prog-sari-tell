@@ -9,7 +9,7 @@ type Variant = { id: string; sku: string; title: string; purchasePrice: string; 
 type Product = { id: string; name: string; slug: string; status: string; category?: { name: string }; brand?: { name: string } | null; variants: Variant[]; media?: { url: string; isPrimary: boolean }[] };
 type ApiList<T> = { data: T[]; meta?: { total: number; page: number; pageCount: number } };
 
-const API = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/$/, "");
+const API = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const money = (value: string | number) => new Intl.NumberFormat("fa-IR").format(Number(value || 0));
 const slugify = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "-").replace(/^-|-$/g, "");
 
@@ -32,6 +32,7 @@ export default function AdminPanel() {
   const [form, setForm] = useState({ name: "", slug: "", categoryId: "", brandId: "", description: "", sku: "", variantTitle: "پیش‌فرض", purchasePrice: "", sellingPrice: "", compareAtPrice: "", imageUrl: "" });
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
+    if (!API) throw new Error("آدرس API پنل مدیریت تنظیم نشده است؛ ابتدا NEXT_PUBLIC_API_URL را در تنظیمات محیطی Cloudflare وارد کنید.");
     const response = await fetch(`${API}${path}`, {
       ...init,
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(init.headers || {}) }
@@ -77,7 +78,7 @@ export default function AdminPanel() {
   const visibleProducts = useMemo(() => products.filter(p => p.name.toLowerCase().includes(query.toLowerCase()) || p.slug.includes(query.toLowerCase())), [products, query]);
 
   async function login(event: FormEvent) {
-    event.preventDefault(); setLoginBusy(true); setError("");
+    event.preventDefault(); if (!API) { setError("آدرس API پنل مدیریت در محیط انتشار تنظیم نشده است."); return; } setLoginBusy(true); setError("");
     try {
       const result = await fetch(`${API}/admin/auth/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, password }) });
       const body = await result.json().catch(() => ({}));
@@ -146,9 +147,9 @@ export default function AdminPanel() {
         <label>ایمیل یا شماره موبایل<input autoComplete="username" value={identifier} onChange={e => setIdentifier(e.target.value)} required /></label>
         <label>رمز عبور<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required /></label>
         {error && <div className="admin-alert error">{error}</div>}
-        <button className="admin-primary" disabled={loginBusy}>{loginBusy ? "در حال ورود..." : "ورود به پنل"}</button>
+        <button className="admin-primary" disabled={loginBusy || !API}>{loginBusy ? "در حال ورود..." : "ورود به پنل"}</button>
         <a className="admin-back-link" href="/">بازگشت به فروشگاه</a>
-        <small>اتصال API: {API}</small>
+        {!API && <div className="admin-alert error">پنل هنوز به سرور API متصل نشده است. پس از استقرار API، آدرس آن باید در تنظیمات Cloudflare ثبت شود.</div>}
       </form>
     </main>
   );

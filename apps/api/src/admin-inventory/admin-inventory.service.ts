@@ -91,7 +91,7 @@ export class AdminInventoryService {
       const lockedRows = await tx.$queryRaw<Array<{ onHand: number; reservedQuantity: number }>>`
         SELECT "onHand", "reservedQuantity"
         FROM "InventoryLevel"
-        WHERE "warehouseId" = \$\{dto.warehouseId} AND "variantId" = \$\{dto.variantId}
+        WHERE "warehouseId" = ${dto.warehouseId} AND "variantId" = ${dto.variantId}
         FOR UPDATE
       `;
       const current = lockedRows[0];

@@ -98,7 +98,7 @@ export default function AdminPanel() {
     setBusy(true); setError(""); setNotice("");
     try {
       const product = await request("/admin/catalog/products", { method: "POST", body: JSON.stringify({
-        name: form.name, slug: form.slug || slugify(form.name), categoryId: form.categoryId,
+        name: form.name, slug: form.slug || `product-${Date.now()}`, categoryId: form.categoryId,
         ...(form.brandId ? { brandId: form.brandId } : {}),
         ...(form.description ? { description: form.description, shortDescription: form.description.slice(0, 180) } : {})
       }) });
@@ -182,7 +182,7 @@ export default function AdminPanel() {
           <div className="admin-section-heading"><div><span className="admin-kicker">CATALOG</span><h2>افزودن محصول جدید</h2></div><span className="admin-permission">مجوز catalog:write</span></div>
           <form className="admin-product-form" onSubmit={createProduct}>
             <label>نام محصول<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: form.slug || slugify(e.target.value) })} required maxLength={180}/></label>
-            <label>شناسه URL (Slug)<input dir="ltr" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="product-name" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></label>
+            <label>شناسه URL (Slug)<input dir="ltr" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="product-name (خالی باشد خودکار ساخته می‌شود)" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></label>
             <label>دسته‌بندی<select value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })} required><option value="">انتخاب دسته‌بندی</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label>برند<select value={form.brandId} onChange={e => setForm({ ...form, brandId: e.target.value })}><option value="">بدون برند</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
             <label>SKU / کد کالا<input dir="ltr" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} required maxLength={80}/></label>

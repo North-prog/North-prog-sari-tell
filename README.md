@@ -4,14 +4,14 @@ A custom modular e-commerce platform for Sari Tell, a retail store based in Sari
 
 ## Current status
 
-**Runnable starter scaffold.** The repository now contains a pnpm monorepo with a Next.js Persian RTL storefront, a NestJS API health endpoint, and a shared TypeScript package. This is not a production-ready commerce system. Catalog persistence, authentication, admin workflows, inventory, checkout, payments, shipping, returns, SMS, tests and deployment automation remain to be implemented.
+**Starter application and initial database model.** The repository contains a pnpm monorepo, a Next.js Persian RTL storefront, a NestJS API, a Prisma/PostgreSQL data model and a shared TypeScript package. This is not a production-ready commerce system. Business services, authentication, admin workflows, inventory operations, checkout, payment integrations, shipping integrations, SMS, tests and deployment automation remain to be implemented.
 
 ## Stack
 
 - **Web:** Next.js 16, React 19, TypeScript
-- **API:** NestJS 12, Node.js, TypeScript
-- **Database:** PostgreSQL (local Docker service is provided)
-- **Data access:** Prisma (planned; schema not yet defined)
+- **API:** NestJS 12, Node.js, TypeScript (ES modules)
+- **Database:** PostgreSQL 17 for local development
+- **Data access:** Prisma ORM 7.10.1 with PostgreSQL driver adapter
 - **UI:** Tailwind CSS and shadcn/ui (planned)
 - **Infrastructure:** Cloudflare edge/security and R2 object storage; application hosting provider to be selected after connectivity tests from Iran
 
@@ -20,10 +20,13 @@ A custom modular e-commerce platform for Sari Tell, a retail store based in Sari
 ```
 apps/
   web/                 # Next.js storefront starter (Persian RTL)
-  api/                 # NestJS API starter
+  api/                 # NestJS API and Prisma service
 packages/
   shared/              # Shared TypeScript contracts
-docs/                  # Requirements, architecture and delivery plan
+prisma/
+  schema.prisma        # Initial commerce data model
+  migrations/          # Generated database migrations
+docs/                  # Requirements, architecture, data model and roadmap
 docker-compose.yml     # Local PostgreSQL
 ```
 
@@ -35,27 +38,35 @@ docker-compose.yml     # Local PostgreSQL
 
 ## Local development
 
-1. Install pnpm if it is not available: `corepack enable`
+1. Enable pnpm: `corepack enable`
 2. Install dependencies from the repository root: `pnpm install`
-3. Start PostgreSQL: `docker compose up -d postgres`
-4. Start both applications: `pnpm dev`
-5. Open the storefront at http://localhost:3000
-6. Check the API at http://localhost:4000/api/health
+3. Copy `.env.example` to `.env`
+4. Start PostgreSQL: `docker compose up -d postgres`
+5. Create/apply the initial development migration: `pnpm --filter @saritell/api db:migrate -- --name init`
+6. Start both applications: `pnpm dev`
+7. Open the storefront at http://localhost:3000
+8. Check API health at http://localhost:4000/api/health and database connectivity at http://localhost:4000/api/health/database
 
-Run only one app with `pnpm dev:web` or `pnpm dev:api`. Build with `pnpm build`.
+Database commands (from the repository root):
 
-Copy `.env.example` to `.env` and configure local values before connecting services. The current API health endpoint does not require the database yet.
+- `pnpm --filter @saritell/api db:generate` — generate the typed client
+- `pnpm --filter @saritell/api db:migrate` — create/apply a development migration
+- `pnpm --filter @saritell/api db:deploy` — apply committed migrations in deployment
+- `pnpm --filter @saritell/api db:studio` — open Prisma Studio
+
+Run one app with `pnpm dev:web` or `pnpm dev:api`. Build with `pnpm build`.
 
 ## Documentation
 
 - [Requirements](docs/requirements.md)
 - [Architecture](docs/architecture.md)
+- [Data model](docs/data-model.md)
 - [Roadmap](docs/roadmap.md)
 
-## Regional and financial requirements
+## Financial and inventory rules
 
-The storefront is planned to support Persian (RTL) and English (LTR). Currency, tax, shipping, payment-provider and SMS-provider behavior must be configurable for the Iranian market. Financial amounts must use integer Rial/Toman-safe representations, never floating-point arithmetic.
+Money is stored as integer Rial amounts (BIGINT), never floating-point values. API responses must serialize BigInt as strings. Inventory changes must update stock levels and append a stock movement in one database transaction. Public product pages must not expose exact stock counts.
 
 ## Security
 
-Never commit credentials, API tokens, private keys, production environment files, or customer data. Use environment variables and a secret manager appropriate to the selected hosting platform. The password in the local Docker Compose file is for development only and must never be reused in production.
+Never commit credentials, API tokens, private keys, production environment files, or customer data. Payment gateway secrets must be held in environment/secret storage, not in the database's public configuration fields. The password in the local Docker Compose file is for development only and must never be reused in production.

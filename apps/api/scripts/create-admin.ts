@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../apps/api/src/generated/prisma/client.js";
+import { PrismaClient } from "../src/generated/prisma/client.js";
 import { hash } from "bcryptjs";
 
 const connectionString = process.env.DATABASE_URL;

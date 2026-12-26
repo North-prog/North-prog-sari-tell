@@ -1,5 +1,5 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { TokenService } from "./token.service.js";
 import { compare } from "bcryptjs";
 import { PrismaService } from "../prisma.service.js";
 
@@ -7,7 +7,7 @@ import { PrismaService } from "../prisma.service.js";
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwt: JwtService
+    private readonly tokens: TokenService
   ) {}
 
   async login(identifier: string, password: string) {
@@ -63,7 +63,7 @@ export class AuthService {
       throw new UnauthorizedException("Invalid credentials");
     }
 
-    const accessToken = await this.jwt.signAsync({ sub: user.id });
+    const accessToken = this.tokens.signAccessToken(user.id);
     return {
       accessToken,
       tokenType: "Bearer",

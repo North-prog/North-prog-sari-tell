@@ -12,7 +12,9 @@ const products = [
 export default function HomePage(){
  const [active,setActive]=useState("همه محصولات"),[search,setSearch]=useState(""),[cart,setCart]=useState<number[]>([]),[notice,setNotice]=useState(""),[cartOpen,setCartOpen]=useState(false);
  const visible=useMemo(()=>products.filter(p=>(active==="همه محصولات"||p.category===active)&&(!search.trim()||p.name.includes(search.trim())||p.category.includes(search.trim()))),[active,search]);
- const cartItems=useMemo(()=>products.filter(p=>cart.includes(p.id)).map(p=>({...p,quantity:cart.filter(id=>id===p.id).length})),[cart]);\n function add(id:number){setCart(v=>[...v,id]);setNotice("به سبد خرید نمایشی اضافه شد");window.setTimeout(()=>setNotice(""),2200)}\n function removeOne(id:number){setCart(v=>{const index=v.indexOf(id);return index<0?v:v.filter((_,i)=>i!==index)})}
+ const cartItems=useMemo(()=>products.filter(p=>cart.includes(p.id)).map(p=>({...p,quantity:cart.filter(id=>id===p.id).length})),[cart]);
+ function add(id:number){setCart(v=>[...v,id]);setNotice("به سبد خرید نمایشی اضافه شد");window.setTimeout(()=>setNotice(""),2200)}
+ function removeOne(id:number){setCart(v=>{const index=v.indexOf(id);return index<0?v:v.filter((_,i)=>i!==index)})}
  return <main className="site-shell">
   <div className="topline">ارسال به سراسر ایران · فروشگاه حضوری Sari Tell در ساری</div>
   <header className="header"><a className="brand" href="#" aria-label="Sari Tell">sari<span>tell</span></a><nav className="main-nav"><a href="#products">فروشگاه</a><a href="#categories">دسته‌بندی‌ها</a><a href="#story">داستان ما</a></nav><div className="header-actions"><label className="search-box"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو"/></label><button className="bag-button" onClick={()=>setCartOpen(true)} aria-label="باز کردن سبد خرید">کیف خرید <b>{cart.length}</b></button></div></header>

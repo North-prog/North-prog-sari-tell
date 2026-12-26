@@ -33,7 +33,7 @@ docker-compose.yml     # Local PostgreSQL
 ## Requirements
 
 - Node.js 22.12+
-- pnpm 12+
+- pnpm 10.30.3 (Corepack reads the pinned version from `package.json`)
 - Docker Engine with Docker Compose (for local PostgreSQL)
 
 ## Local development

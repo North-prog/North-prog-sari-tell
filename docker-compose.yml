@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sari-tell-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: saritell
+      POSTGRES_USER: saritell
+      POSTGRES_PASSWORD: saritell_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - sari_tell_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saritell -d saritell"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sari_tell_postgres_data:

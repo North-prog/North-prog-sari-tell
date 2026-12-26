@@ -1,39 +1,28 @@
-export default function HomePage() {
-  return (
-    <main className="page">
-      <header className="header">
-        <a className="brand" href="/">SARI TELL</a>
-        <nav aria-label="ناوبری اصلی">
-          <a href="#categories">دسته‌بندی‌ها</a>
-          <a href="#about">درباره فروشگاه</a>
-        </nav>
-      </header>
+"use client";
+import { useMemo, useState } from "react";
 
-      <section className="hero">
-        <p className="eyebrow">فروشگاه تکنولوژی Sari Tell</p>
-        <h1>تکنولوژی، ساده‌تر از همیشه.</h1>
-        <p className="intro">گجت‌ها و لوازم دیجیتال منتخب؛ خرید آنلاین از ساری، ارسال به سراسر ایران.</p>
-        <a className="cta" href="#categories">مشاهده دسته‌بندی‌ها</a>
-      </section>
-
-      <section id="categories" className="section">
-        <p className="eyebrow">شروع خرید</p>
-        <h2>دسته‌بندی محصولات</h2>
-        <div className="category-grid">
-          {[
-            "ساعت هوشمند و دستبند سلامتی",
-            "هندزفری، هدفون و اسپیکر",
-            "شارژر، کابل و پاوربانک",
-            "قاب، گلس و لوازم جانبی",
-            "گجت و خانه هوشمند",
-            "لوازم کامپیوتر و لپ‌تاپ",
-            "ابزارهای الکترونیکی و دیجیتال",
-            "محصولات خاص و ترند"
-          ].map((item) => <article className="category" key={item}>{item}</article>)}
-        </div>
-      </section>
-
-      <footer id="about">Sari Tell — فروش حضوری در ساری و فروش آنلاین در سراسر ایران</footer>
-    </main>
-  );
+const categories = ["همه محصولات","ساعت هوشمند","صوتی و تصویری","شارژر و پاوربانک","لوازم جانبی موبایل","خانه هوشمند","کامپیوتر و لپ‌تاپ","گجت‌های خاص"];
+const products = [
+ {id:1,name:"ساعت هوشمند سری Active",category:"ساعت هوشمند",price:"۲٬۴۹۰٬۰۰۰",old:"۲٬۹۹۰٬۰۰۰",tag:"پرفروش",visual:"◉",tone:"lime"},
+ {id:2,name:"هدفون بی‌سیم نویزکنسلینگ",category:"صوتی و تصویری",price:"۳٬۸۵۰٬۰۰۰",old:"",tag:"جدید",visual:"◖",tone:"dark"},
+ {id:3,name:"پاوربانک ۲۰۰۰۰ فست شارژ",category:"شارژر و پاوربانک",price:"۱٬۷۹۰٬۰۰۰",old:"۲٬۱۰۰٬۰۰۰",tag:"پیشنهاد ویژه",visual:"▰",tone:"blue"},
+ {id:4,name:"شارژر دیواری GaN دو پورت",category:"شارژر و پاوربانک",price:"۱٬۲۵۰٬۰۰۰",old:"",tag:"",visual:"▱",tone:"sand"},
+ {id:5,name:"پایه نگهدارنده مگنتی",category:"لوازم جانبی موبایل",price:"۶۹۰٬۰۰۰",old:"",tag:"محبوب",visual:"◎",tone:"rose"},
+ {id:6,name:"لامپ هوشمند RGB",category:"خانه هوشمند",price:"۵۸۰٬۰۰۰",old:"",tag:"",visual:"✳",tone:"violet"}
+];
+export default function HomePage(){
+ const [active,setActive]=useState("همه محصولات"),[search,setSearch]=useState(""),[cart,setCart]=useState<number[]>([]),[notice,setNotice]=useState("");
+ const visible=useMemo(()=>products.filter(p=>(active==="همه محصولات"||p.category===active)&&(!search.trim()||p.name.includes(search.trim())||p.category.includes(search.trim()))),[active,search]);
+ function add(id:number){setCart(v=>[...v,id]);setNotice("محصول به سبد نمایشی اضافه شد");window.setTimeout(()=>setNotice(""),2200)}
+ return <main className="site-shell">
+  <div className="announcement">ارسال به سراسر ایران · پشتیبانی و خرید مطمئن از Sari Tell</div>
+  <header className="header page-width"><a className="brand" href="#"><span className="brand-mark">S</span><span>SARI<span className="brand-light">TELL</span></span></a><nav className="main-nav"><a href="#products">فروشگاه</a><a href="#categories">دسته‌بندی‌ها</a><a href="#about">درباره ما</a></nav><div className="header-actions"><label className="search-box"><span>⌕</span><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجوی محصول..."/></label><button className="cart-button" onClick={()=>setNotice(cart.length?`سبد نمایشی شما ${cart.length} محصول دارد`:"سبد خرید شما خالی است")}>سبد خرید <b>{cart.length}</b></button></div></header>
+  <section className="hero page-width"><div className="hero-copy"><span className="kicker"><i/> انتخاب هوشمندانه، زندگی راحت‌تر</span><h1>دنیای تکنولوژی<br/><em>در دسترس تو.</em></h1><p>گجت‌های کاربردی، لوازم دیجیتال و اکسسوری‌های منتخب را با تجربه‌ای ساده و مطمئن از Sari Tell تهیه کن.</p><div className="hero-actions"><a className="primary-button" href="#products">مشاهده محصولات <span>←</span></a><a className="text-link" href="#categories">دسته‌بندی‌ها</a></div><div className="hero-proof"><span>۰۱</span><div><b>انتخاب‌شده با دقت</b><small>محصولات کاربردی و به‌روز</small></div><span className="proof-divider"/><span>۰۲</span><div><b>ارسال سراسری</b><small>از ساری به تمام ایران</small></div></div></div>
+   <div className="hero-art"><div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/><div className="art-glow"/><div className="device-watch"><div className="watch-strap"/><div className="watch-face"><span>10:28</span><i>●</i></div></div><div className="device-earbud earbud-one"/><div className="device-earbud earbud-two"/><div className="art-label label-top">SMART LIFE / 2026</div><div className="art-label label-bottom">TECH THAT FITS YOU</div><div className="floating-chip">NEW<br/><b>DROP</b></div></div>
+  </section>
+  <section id="categories" className="categories-section page-width"><div className="section-heading"><div><span className="kicker">دسته‌بندی‌ها</span><h2>از کجا شروع کنیم؟</h2></div><p>برای پیدا کردن چیزی که<br/>زندگی روزمره‌ات را بهتر می‌کند.</p></div><div className="category-strip">{categories.slice(1).map((c,i)=><button key={c} className="category-tile" onClick={()=>{setActive(c);document.getElementById("products")?.scrollIntoView({behavior:"smooth"})}}><span className={`category-symbol symbol-${i+1}`}>{["◷","♫","ϟ","◇","⌂","▤","✳"][i]}</span><b>{c}</b><span className="tile-arrow">↗</span></button>)}</div></section>
+  <section id="products" className="products-section"><div className="page-width"><div className="section-heading"><div><span className="kicker">منتخب SARI TELL</span><h2>محصولات پیشنهادی</h2></div><span className="demo-label">نمایش آزمایشی فروشگاه</span></div><div className="filter-row">{categories.map(c=><button key={c} onClick={()=>setActive(c)} className={active===c?"filter active":"filter"}>{c}</button>)}</div><div className="product-grid">{visible.map(p=><article className="product-card" key={p.id}><div className={`product-visual visual-${p.tone}`}>{p.tag&&<span className="product-tag">{p.tag}</span>}<span className="visual-word">{p.category.toUpperCase()}</span><span className="visual-shape">{p.visual}</span></div><div className="product-info"><span className="product-category">{p.category}</span><h3>{p.name}</h3><div className="price-row"><b>{p.price} <small>تومان</small></b>{p.old&&<del>{p.old}</del>}</div><button className="add-button" onClick={()=>add(p.id)}>افزودن به سبد <span>+</span></button></div></article>)}{!visible.length&&<p className="empty-state">محصولی با این مشخصات پیدا نشد.</p>}</div><p className="demo-note">قیمت‌ها و مشخصات این بخش نمونه هستند و برای نمایش نسخه اولیه سایت استفاده شده‌اند.</p></div></section>
+  <section className="feature-band page-width"><div><span className="kicker">SARI TELL EXPERIENCE</span><h2>تکنولوژی خوب،<br/>باید ساده باشد.</h2><p>از انتخاب محصول تا دریافت سفارش، تجربه‌ای روشن و بی‌دردسر.</p></div><div className="feature-points"><div><span>01</span><b>انتخاب متنوع</b><small>گجت‌ها و لوازم دیجیتال</small></div><div><span>02</span><b>خرید آسان</b><small>مسیر ساده و شفاف</small></div><div><span>03</span><b>ارسال مطمئن</b><small>پوشش سراسر ایران</small></div></div></section>
+  <footer id="about" className="footer"><div className="page-width footer-inner"><a className="brand" href="#"><span className="brand-mark">S</span><span>SARI<span className="brand-light">TELL</span></span></a><p>فروشگاه گجت و لوازم دیجیتال<br/>فروش حضوری در ساری، سفارش آنلاین در سراسر ایران.</p><span className="copyright">© 2026 Sari Tell · نسخه نمایشی</span></div></footer>{notice&&<div className="toast" role="status">{notice}</div>}
+ </main>
 }

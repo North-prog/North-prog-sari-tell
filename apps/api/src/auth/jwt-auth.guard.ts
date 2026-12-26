@@ -1,14 +1,14 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
 import type { Request } from "express";
+import { TokenService } from "./token.service.js";
 
 type AuthenticatedRequest = Request & { user?: { id: string } };
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(private readonly tokens: TokenService) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean> {
+  canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const authorization = request.headers.authorization;
     const [scheme, token] = authorization?.split(" ") ?? [];
@@ -17,9 +17,8 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwt.verifyAsync<{ sub?: string }>(token);
-      if (!payload.sub) throw new Error("Token subject is missing");
-      request.user = { id: payload.sub };
+      const payload = this.tokens.verifyAccessToken(token);
+      request.user = { id: payload.sub as string };
       return true;
     } catch {
       throw new UnauthorizedException("Access token is invalid or expired");

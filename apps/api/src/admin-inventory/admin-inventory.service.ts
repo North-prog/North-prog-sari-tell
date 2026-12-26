@@ -88,12 +88,12 @@ export class AdminInventoryService {
         update: {}
       });
 
-      const lockedRows = await tx.$queryRaw<Array<{ onHand: number; reservedQuantity: number }>>\`
+      const lockedRows = await tx.$queryRaw<Array<{ onHand: number; reservedQuantity: number }>>`
         SELECT "onHand", "reservedQuantity"
         FROM "InventoryLevel"
         WHERE "warehouseId" = \$\{dto.warehouseId} AND "variantId" = \$\{dto.variantId}
         FOR UPDATE
-      \`;
+      `;
       const current = lockedRows[0];
       if (!current) throw new NotFoundException("Inventory level could not be initialized");
 

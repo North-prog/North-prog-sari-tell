@@ -28,6 +28,7 @@ export default function AdminPanel() {
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [purchaseDrafts, setPurchaseDrafts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ name: "", slug: "", categoryId: "", brandId: "", description: "", sku: "", variantTitle: "پیش‌فرض", purchasePrice: "", sellingPrice: "", compareAtPrice: "", imageUrl: "" });
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
@@ -115,13 +116,21 @@ export default function AdminPanel() {
   }
 
   async function savePrice(variant: Variant) {
-    const value = priceDrafts[variant.id];
-    if (!value || !/^\d+$/.test(value)) { setError("قیمت باید عدد صحیح و بر حسب ریال باشد."); return; }
+    const selling = priceDrafts[variant.id];
+    const purchase = purchaseDrafts[variant.id];
+    if ((!selling && !purchase) || (selling && !/^\\d+$/.test(selling)) || (purchase && !/^\\d+$/.test(purchase))) {
+      setError("حداقل یکی از قیمت‌ها را با عدد صحیح و بر حسب ریال وارد کنید.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
     try {
-      await request(`/admin/catalog/variants/${variant.id}`, { method: "PATCH", body: JSON.stringify({ sellingPrice: value }) });
+      await request(`/admin/catalog/variants/${variant.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ ...(selling ? { sellingPrice: selling } : {}), ...(purchase ? { purchasePrice: purchase } : {}) })
+      });
       setNotice(`قیمت ${variant.sku} به‌روزرسانی شد.`);
       setPriceDrafts(current => { const next = { ...current }; delete next[variant.id]; return next; });
+      setPurchaseDrafts(current => { const next = { ...current }; delete next[variant.id]; return next; });
       await loadCatalog();
     } catch (e) { setError(e instanceof Error ? e.message : "تغییر قیمت ناموفق بود"); }
     finally { setBusy(false); }
@@ -190,7 +199,7 @@ export default function AdminPanel() {
           <div className="admin-section-heading"><div><span className="admin-kicker">INVENTORY CATALOG</span><h2>مدیریت محصولات و قیمت‌ها</h2></div><button className="admin-secondary" onClick={() => loadCatalog().catch(e => setError(e.message))}>بروزرسانی فهرست</button></div>
           <div className="admin-search"><input value={query} onChange={e => setQuery(e.target.value)} placeholder="جست‌وجوی نام محصول یا slug..."/><span>{visibleProducts.length} مورد</span></div>
           {!canRead ? <p className="admin-muted">برای مشاهده محصولات مجوز catalog:read لازم است.</p> : <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>محصول</th><th>دسته / برند</th><th>وضعیت</th><th>تنوع و قیمت فروش</th><th>تغییر قیمت</th></tr></thead><tbody>
-            {visibleProducts.map(product => <tr key={product.id}><td><b>{product.name}</b><small dir="ltr">{product.slug}</small></td><td>{product.category?.name || "—"}<small>{product.brand?.name || "بدون برند"}</small></td><td><span className={product.status === "ACTIVE" ? "admin-status active" : "admin-status"}>{product.status}</span></td><td>{product.variants.map(v => <div className="admin-variant" key={v.id}><b>{v.title}</b><small dir="ltr">{v.sku}</small><span>{money(v.sellingPrice)} ریال</span></div>)}</td><td>{product.variants.map(v => <div className="admin-price-edit" key={v.id}><input aria-label={`قیمت جدید ${v.sku}`} inputMode="numeric" dir="ltr" placeholder={v.sellingPrice} value={priceDrafts[v.id] ?? ""} onChange={e => setPriceDrafts(current => ({ ...current, [v.id]: e.target.value }))} disabled={!canWrite}/><button onClick={() => savePrice(v)} disabled={!canWrite || busy || !priceDrafts[v.id]}>ذخیره</button></div>)}</td></tr>)}
+            {visibleProducts.map(product => <tr key={product.id}><td><b>{product.name}</b><small dir="ltr">{product.slug}</small></td><td>{product.category?.name || "—"}<small>{product.brand?.name || "بدون برند"}</small></td><td><span className={product.status === "ACTIVE" ? "admin-status active" : "admin-status"}>{product.status}</span></td><td>{product.variants.map(v => <div className="admin-variant" key={v.id}><b>{v.title}</b><small dir="ltr">{v.sku}</small><span>{money(v.sellingPrice)} ریال</span></div>)}</td><td>{product.variants.map(v => <div className="admin-price-edit" key={v.id}><input aria-label={`قیمت خرید ${v.sku}`} inputMode="numeric" dir="ltr" placeholder={`خرید ${v.purchasePrice}`} value={purchaseDrafts[v.id] ?? ""} onChange={e => setPurchaseDrafts(current => ({ ...current, [v.id]: e.target.value }))} disabled={!canWrite}/><input aria-label={`قیمت فروش ${v.sku}`} inputMode="numeric" dir="ltr" placeholder={`فروش ${v.sellingPrice}`} value={priceDrafts[v.id] ?? ""} onChange={e => setPriceDrafts(current => ({ ...current, [v.id]: e.target.value }))} disabled={!canWrite}/><button onClick={() => savePrice(v)} disabled={!canWrite || busy || (!priceDrafts[v.id] && !purchaseDrafts[v.id])}>ذخیره</button></div>)}</td></tr>)}
             {visibleProducts.length === 0 && <tr><td colSpan={5} className="admin-empty">محصولی پیدا نشد.</td></tr>}
           </tbody></table></div>}
         </section>

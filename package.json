@@ -1,0 +1,17 @@
+{
+  "name": "sari-tell",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @saritell/api --filter @saritell/web dev",
+    "dev:api": "pnpm --filter @saritell/api dev",
+    "dev:web": "pnpm --filter @saritell/web dev",
+    "build": "pnpm --filter @saritell/shared build && pnpm --filter @saritell/api build && pnpm --filter @saritell/web build",
+    "typecheck": "pnpm --recursive --if-present typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

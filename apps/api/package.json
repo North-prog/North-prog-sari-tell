@@ -13,7 +13,8 @@
     "db:generate": "prisma generate --config ../../prisma.config.ts",
     "db:migrate": "prisma migrate dev --config ../../prisma.config.ts",
     "db:deploy": "prisma migrate deploy --config ../../prisma.config.ts",
-    "db:studio": "prisma studio --config ../../prisma.config.ts"
+    "db:studio": "prisma studio --config ../../prisma.config.ts",
+    "admin:create": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.6",

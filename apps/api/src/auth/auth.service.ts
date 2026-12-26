@@ -11,8 +11,11 @@ export class AuthService {
   ) {}
 
   async login(identifier: string, password: string) {
+    if (typeof identifier !== "string" || typeof password !== "string") {
+      throw new UnauthorizedException("Invalid credentials");
+    }
     const normalizedIdentifier = identifier.trim();
-    if (!normalizedIdentifier || !password || password.length > 200) {
+    if (!normalizedIdentifier || normalizedIdentifier.length > 254 || !password || password.length > 200) {
       throw new UnauthorizedException("Invalid credentials");
     }
 
@@ -55,6 +58,10 @@ export class AuthService {
         entry.role.permissions.map((item) => item.permission.key)
       )
     )];
+
+    if (roles.length === 0 || permissions.length === 0) {
+      throw new UnauthorizedException("Invalid credentials");
+    }
 
     const accessToken = await this.jwt.signAsync({ sub: user.id });
     return {

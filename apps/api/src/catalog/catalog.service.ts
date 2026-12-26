@@ -93,14 +93,11 @@ export class CatalogService {
         : {})
     };
 
+    if (query.sort && !["newest", "name"].includes(query.sort)) {
+      throw new BadRequestException("Supported sort values are newest and name");
+    }
     const orderBy: Prisma.ProductOrderByWithRelationInput =
-      query.sort === "price_asc"
-        ? { variants: { _count: "asc" } }
-        : query.sort === "price_desc"
-          ? { createdAt: "desc" }
-          : query.sort === "name"
-            ? { name: "asc" }
-            : { publishedAt: "desc" };
+      query.sort === "name" ? { name: "asc" } : { publishedAt: "desc" };
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({

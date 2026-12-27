@@ -36,6 +36,15 @@ try {
       update: { passwordHash, isActive: true, ...(phone ? { phone } : {}) }
     });
 
+    const categories = [
+      ["smart-watch", "ساعت هوشمند"], ["audio-video", "صوتی و تصویری"],
+      ["charger-powerbank", "شارژر و پاوربانک"], ["mobile-accessories", "لوازم جانبی موبایل"],
+      ["smart-home", "خانه هوشمند"], ["computer-laptop", "کامپیوتر و لپ‌تاپ"], ["special-gadgets", "گجت‌های خاص"]
+    ];
+    for (const [index, [slug, name]] of categories.entries()) {
+      await tx.category.upsert({ where: { slug }, create: { slug, name, sortOrder: index }, update: {} });
+    }
+
     const role = await tx.role.upsert({
       where: { key: "super_admin" },
       create: { key: "super_admin", name: "Super Administrator", description: "Full administrative access" },

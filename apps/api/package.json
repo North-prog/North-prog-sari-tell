@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsc -p tsconfig.json && (tsc -p tsconfig.json -w --preserveWatchOutput & node --watch dist/main.js)",
     "predev": "pnpm db:generate",
     "build": "tsc -p tsconfig.json",
     "prebuild": "pnpm db:generate",

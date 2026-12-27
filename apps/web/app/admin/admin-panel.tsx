@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type UserInfo = { firstName?: string | null; lastName?: string | null; email?: string | null; roles: string[]; permissions: string[] };
 type Category = { id: string; name: string; slug: string };
@@ -11,6 +11,7 @@ type ApiList<T> = { data: T[]; meta?: { total: number; page: number; pageCount: 
 
 const API = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 const money = (value: string | number) => new Intl.NumberFormat("fa-IR").format(Number(value || 0));
+const digits = (value: string) => value.replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06f0)).replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[,٬\s]/g, "");
 const slugify = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export default function AdminPanel() {
@@ -30,6 +31,8 @@ export default function AdminPanel() {
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [purchaseDrafts, setPurchaseDrafts] = useState<Record<string, string>>({});
   const [form, setForm] = useState({ name: "", slug: "", categoryId: "", brandId: "", description: "", sku: "", variantTitle: "پیش‌فرض", purchasePrice: "", sellingPrice: "", compareAtPrice: "", imageUrl: "" });
+
+  const pending = useRef<{ id: string; variant: boolean; media: boolean } | null>(null);
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     if (!API) throw new Error("آدرس API پنل مدیریت تنظیم نشده است؛ ابتدا NEXT_PUBLIC_API_URL را در تنظیمات محیطی Cloudflare وارد کنید.");
@@ -98,17 +101,32 @@ export default function AdminPanel() {
     event.preventDefault(); if (!canWrite) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const product = await request("/admin/catalog/products", { method: "POST", body: JSON.stringify({
-        name: form.name, slug: form.slug || `product-${Date.now()}`, categoryId: form.categoryId,
+      const details = {
+        name: form.name, categoryId: form.categoryId,
         ...(form.brandId ? { brandId: form.brandId } : {}),
         ...(form.description ? { description: form.description, shortDescription: form.description.slice(0, 180) } : {})
-      }) });
-      const variant = await request(`/admin/catalog/products/${product.id}/variants`, { method: "POST", body: JSON.stringify({
-        sku: form.sku, title: form.variantTitle, purchasePrice: form.purchasePrice || "0", sellingPrice: form.sellingPrice,
-        ...(form.compareAtPrice ? { compareAtPrice: form.compareAtPrice } : {})
-      }) });
-      if (form.imageUrl.trim()) await request(`/admin/catalog/products/${product.id}/media`, { method: "POST", body: JSON.stringify({ type: "IMAGE", url: form.imageUrl.trim(), altText: form.name, isPrimary: true }) });
+      };
+      // A retry after a partial failure continues the same draft product.
+      if (pending.current) {
+        await request(`/admin/catalog/products/${pending.current.id}`, { method: "PATCH", body: JSON.stringify({ ...details, ...(form.slug ? { slug: form.slug } : {}) }) });
+      } else {
+        const created = await request("/admin/catalog/products", { method: "POST", body: JSON.stringify({ ...details, slug: form.slug || slugify(form.name) || `product-${Date.now()}` }) });
+        pending.current = { id: created.id, variant: false, media: false };
+      }
+      const product = pending.current;
+      if (!product.variant) {
+        await request(`/admin/catalog/products/${product.id}/variants`, { method: "POST", body: JSON.stringify({
+          sku: form.sku, title: form.variantTitle, purchasePrice: digits(form.purchasePrice) || "0", sellingPrice: digits(form.sellingPrice),
+          ...(form.compareAtPrice ? { compareAtPrice: digits(form.compareAtPrice) } : {})
+        }) });
+        product.variant = true;
+      }
+      if (form.imageUrl.trim() && !product.media) {
+        await request(`/admin/catalog/products/${product.id}/media`, { method: "POST", body: JSON.stringify({ type: "IMAGE", url: form.imageUrl.trim(), altText: form.name, isPrimary: true }) });
+        product.media = true;
+      }
       await request(`/admin/catalog/products/${product.id}`, { method: "PATCH", body: JSON.stringify({ status: "ACTIVE" }) });
+      pending.current = null;
       setForm(current => ({ ...current, name: "", slug: "", description: "", sku: "", purchasePrice: "", sellingPrice: "", compareAtPrice: "", imageUrl: "" }));
       setNotice("محصول، تنوع و قیمت ثبت شد و محصول منتشر شد.");
       await loadCatalog();
@@ -117,8 +135,8 @@ export default function AdminPanel() {
   }
 
   async function savePrice(variant: Variant) {
-    const selling = priceDrafts[variant.id];
-    const purchase = purchaseDrafts[variant.id];
+    const selling = digits(priceDrafts[variant.id] ?? "");
+    const purchase = digits(purchaseDrafts[variant.id] ?? "");
     if ((!selling && !purchase) || (selling && !/^\d+$/.test(selling)) || (purchase && !/^\d+$/.test(purchase))) {
       setError("حداقل یکی از قیمت‌ها را با عدد صحیح و بر حسب ریال وارد کنید.");
       return;
@@ -182,15 +200,15 @@ export default function AdminPanel() {
         {canWrite && <section className="admin-card" id="new-product">
           <div className="admin-section-heading"><div><span className="admin-kicker">CATALOG</span><h2>افزودن محصول جدید</h2></div><span className="admin-permission">مجوز catalog:write</span></div>
           <form className="admin-product-form" onSubmit={createProduct}>
-            <label>نام محصول<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value, slug: form.slug || slugify(e.target.value) })} required maxLength={180}/></label>
+            <label>نام محصول<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={180}/></label>
             <label>شناسه URL (Slug)<input dir="ltr" value={form.slug} onChange={e => setForm({ ...form, slug: e.target.value })} placeholder="product-name (خالی باشد خودکار ساخته می‌شود)" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"/></label>
             <label>دسته‌بندی<select value={form.categoryId} onChange={e => setForm({ ...form, categoryId: e.target.value })} required><option value="">انتخاب دسته‌بندی</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label>برند<select value={form.brandId} onChange={e => setForm({ ...form, brandId: e.target.value })}><option value="">بدون برند</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
             <label>SKU / کد کالا<input dir="ltr" value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} required maxLength={80}/></label>
             <label>عنوان تنوع / مدل<input value={form.variantTitle} onChange={e => setForm({ ...form, variantTitle: e.target.value })} required maxLength={120}/></label>
-            <label>قیمت خرید (ریال)<input inputMode="numeric" dir="ltr" value={form.purchasePrice} onChange={e => setForm({ ...form, purchasePrice: e.target.value })} pattern="\d*"/></label>
-            <label>قیمت فروش (ریال)<input inputMode="numeric" dir="ltr" value={form.sellingPrice} onChange={e => setForm({ ...form, sellingPrice: e.target.value })} required pattern="\d+"/></label>
-            <label>قیمت قبل از تخفیف (ریال)<input inputMode="numeric" dir="ltr" value={form.compareAtPrice} onChange={e => setForm({ ...form, compareAtPrice: e.target.value })} pattern="\d*"/></label>
+            <label>قیمت خرید (ریال)<input inputMode="numeric" dir="ltr" value={form.purchasePrice} onChange={e => setForm({ ...form, purchasePrice: e.target.value })} pattern="[0-9۰-۹٠-٩,٬]*"/></label>
+            <label>قیمت فروش (ریال)<input inputMode="numeric" dir="ltr" value={form.sellingPrice} onChange={e => setForm({ ...form, sellingPrice: e.target.value })} required pattern="[0-9۰-۹٠-٩,٬]+"/></label>
+            <label>قیمت قبل از تخفیف (ریال)<input inputMode="numeric" dir="ltr" value={form.compareAtPrice} onChange={e => setForm({ ...form, compareAtPrice: e.target.value })} pattern="[0-9۰-۹٠-٩,٬]*"/></label>
             <label>آدرس تصویر محصول<input dir="ltr" type="url" value={form.imageUrl} onChange={e => setForm({ ...form, imageUrl: e.target.value })} placeholder="https://..."/></label>
             <label className="admin-wide">توضیحات<textarea rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
             <div className="admin-form-foot"><span>محصول پس از ثبت تنوع و قیمت به‌صورت خودکار منتشر می‌شود.</span><button className="admin-primary" disabled={busy || !canWrite}>{busy ? "در حال ذخیره..." : "ثبت و انتشار محصول"}</button></div>

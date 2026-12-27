@@ -8,6 +8,6 @@ import { TokenService } from "./token.service.js";
 @Module({
   controllers: [AuthController],
   providers: [AuthService, TokenService, JwtAuthGuard, PermissionsGuard],
-  exports: [AuthService, JwtAuthGuard, PermissionsGuard]
+  exports: [AuthService, TokenService, JwtAuthGuard, PermissionsGuard]
 })
 export class AuthModule {}

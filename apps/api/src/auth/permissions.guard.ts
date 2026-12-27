@@ -25,7 +25,7 @@ export class PermissionsGuard implements CanActivate {
     if (!userId) throw new ForbiddenException("Authenticated user is required");
 
     const assignments = await this.prisma.userRole.findMany({
-      where: { userId },
+      where: { userId, user: { isActive: true } },
       select: {
         role: {
           select: {

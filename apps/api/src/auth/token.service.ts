@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { sign, verify, type JwtPayload } from "jsonwebtoken";
+import jwt, { type JwtPayload } from "jsonwebtoken";
+
+const { sign, verify } = jwt;
 
 @Injectable()
 export class TokenService {

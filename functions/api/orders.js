@@ -11,7 +11,21 @@ const PRODUCTS = {
 const fail = (error) => Response.json({ error }, { status: 400 });
 const latin = (v) => String(v ?? "").replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06f0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660);
 
-export async function onRequestPost({ request, env }) {
+async function notify(env, text) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text })
+    });
+    if (!response.ok) console.error("Telegram notify failed", response.status);
+  } catch {
+    console.error("Telegram notify failed");
+  }
+}
+
+export async function onRequestPost({ request, env, waitUntil }) {
   const body = await request.json().catch(() => null);
   if (!body) return fail("درخواست نامعتبر است.");
   const name = String(body.name ?? "").trim();
@@ -33,5 +47,8 @@ export async function onRequestPost({ request, env }) {
   const code = "ST-" + crypto.randomUUID().slice(0, 8).toUpperCase();
   await env.DB.prepare("INSERT INTO orders (code, name, phone, address, items, total) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(code, name, phone, address, JSON.stringify(items), total).run();
+  const lines = items.map((i) => `• ${i.slug} (${i.variant}) × ${i.quantity}`).join("\n");
+  // The order is already saved; a Telegram problem must not fail the request.
+  waitUntil(notify(env, `سفارش جدید ${code}\n${name}\n${phone}\n${address}\n\n${lines}\n\nجمع: ${total.toLocaleString("en-US")} تومان`));
   return Response.json({ code, total }, { status: 201 });
 }

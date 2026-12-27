@@ -1,0 +1,8 @@
+name = "sari-tell"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "apps/web/out"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sari-tell-orders"
+database_id = "4dc7b3c7-bb51-4e24-a8d3-31e668aff951"

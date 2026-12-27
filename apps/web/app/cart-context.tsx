@@ -29,26 +29,51 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "saritell-demo-cart-v1";
 
+function isStoredCartItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CartItem>;
+  return typeof item.key === "string"
+    && typeof item.slug === "string" && item.slug.length > 0
+    && typeof item.name === "string" && typeof item.category === "string"
+    && typeof item.price === "string"
+    && Number.isSafeInteger(item.amount) && (item.amount ?? -1) >= 0
+    && typeof item.image === "string"
+    && typeof item.variant === "string"
+    && Number.isSafeInteger(item.quantity) && (item.quantity ?? 0) >= 1 && (item.quantity ?? 100) <= 99;
+}
+
+function readStoredCart(): CartItem[] {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isStoredCartItem).slice(0, 100);
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredCart(items: CartItem[]) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // The cart remains usable for this page session when browser storage is unavailable.
+  }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) setItems(parsed);
-      }
-    } catch {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
+    setItems(readStoredCart());
     setHydrated(true);
   }, []);
 
   useEffect(() => {
-    if (hydrated) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (hydrated) writeStoredCart(items);
   }, [items, hydrated]);
 
   const addItem: CartContextValue["addItem"] = (item, quantity = 1) => {

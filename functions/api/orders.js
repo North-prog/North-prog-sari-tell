@@ -37,11 +37,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 30) return fail("سبد خرید نامعتبر است.");
 
   const items = [];
+  const { results } = await env.DB.prepare("SELECT slug, price, hidden FROM overrides").all();
+  const changes = new Map(results.map((r) => [r.slug, r]));
   for (const item of body.items) {
     const slug = String(item?.slug);
     const quantity = item?.quantity;
     if (!Object.hasOwn(PRODUCTS, slug) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return fail("سبد خرید نامعتبر است.");
-    items.push({ slug, variant: String(item.variant ?? "").slice(0, 40), quantity, price: PRODUCTS[slug] });
+    if (changes.get(slug)?.hidden) return fail("یکی از کالاهای سبد دیگر موجود نیست.");
+    items.push({ slug, variant: String(item.variant ?? "").slice(0, 40), quantity, price: changes.get(slug)?.price ?? PRODUCTS[slug] });
   }
   const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const code = "ST-" + crypto.randomUUID().slice(0, 8).toUpperCase();

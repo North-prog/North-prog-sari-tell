@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useCart } from "./cart-context";
+import { useCatalog } from "./use-catalog";
 const categories = ["همه محصولات","ساعت هوشمند","صوتی و تصویری","شارژر و پاوربانک","لوازم جانبی موبایل","خانه هوشمند","کامپیوتر و لپ‌تاپ","گجت‌های خاص"];
 const products = [
  {id:1,amount:2490000,slug:"smart-watch-active",name:"ساعت هوشمند Active",category:"ساعت هوشمند",price:"۲٬۴۹۰٬۰۰۰",old:"۲٬۹۹۰٬۰۰۰",tag:"پرفروش",image:"https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1000&q=85"},
@@ -13,15 +14,16 @@ const products = [
 export default function HomePage(){
  const [active,setActive]=useState("همه محصولات"),[search,setSearch]=useState(""),[sort,setSort]=useState("featured"),[minPrice,setMinPrice]=useState(""),[maxPrice,setMaxPrice]=useState("");
  const { count, openCart, addItem } = useCart();
+ const catalog = useCatalog(products);
  const visible=useMemo(()=>{
   const min=minPrice.trim()?Number(minPrice):0;
   const max=maxPrice.trim()?Number(maxPrice):Number.POSITIVE_INFINITY;
-  const filtered=products.filter(p=>(active==="همه محصولات"||p.category===active)&&(!search.trim()||p.name.includes(search.trim())||p.category.includes(search.trim()))&&p.amount>=min&&p.amount<=max);
+  const filtered=catalog.filter(p=>(active==="همه محصولات"||p.category===active)&&(!search.trim()||p.name.includes(search.trim())||p.category.includes(search.trim()))&&p.amount>=min&&p.amount<=max);
   if(sort==="price-asc") filtered.sort((a,b)=>a.amount-b.amount);
   if(sort==="price-desc") filtered.sort((a,b)=>b.amount-a.amount);
   if(sort==="name") filtered.sort((a,b)=>a.name.localeCompare(b.name,"fa"));
   return filtered;
- },[active,search,sort,minPrice,maxPrice]);
+ },[catalog,active,search,sort,minPrice,maxPrice]);
  function add(p: typeof products[number]) { const defaults: Record<string,string> = {"smart-watch-active":"مشکی","wireless-noise-cancelling-headphones":"مشکی","fast-charge-power-bank":"مشکی","gan-wall-charger":"سفید","minimal-mobile-accessories":"مشکی","smart-home-gadget":"سفید"}; addItem({slug:p.slug,name:p.name,category:p.category,price:p.price,amount:p.amount,image:p.image,variant:defaults[p.slug] ?? "پیش‌فرض"}); }
  return <main className="site-shell">
   <div className="topline">ارسال به سراسر ایران · فروشگاه حضوری Sari Tell در ساری</div>

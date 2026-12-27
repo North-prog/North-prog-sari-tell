@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "../../cart-context";
+import { useCatalog } from "../../use-catalog";
 
 const products = [
   { slug:"smart-watch-active", name:"ساعت هوشمند Active", category:"ساعت هوشمند", price:"۲٬۴۹۰٬۰۰۰", amount:2490000, old:"۲٬۹۹۰٬۰۰۰", tag:"پرفروش", description:"یک همراه هوشمند برای مدیریت فعالیت‌های روزانه، اعلان‌ها و پایش وضعیت تمرین.", features:["نمایش اعلان‌های تماس و پیام","پایش فعالیت‌های روزانه و تمرین","طراحی سبک برای استفاده روزمره","رابط کاربری فارسی‌پسند"], variants:["مشکی","نقره‌ای","سبز"], images:["https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=90","https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=1200&q=90"] },
@@ -14,7 +15,8 @@ const products = [
 ];
 
 export default function ProductDetail({ slug }: { slug: string }) {
-  const product = useMemo(() => products.find((item) => item.slug === slug), [slug]);
+  const catalog = useCatalog(products);
+  const product = catalog.find((item) => item.slug === slug);
   const { count, openCart, addItem } = useCart();
   const [activeImage, setActiveImage] = useState(0);
   const [variant, setVariant] = useState("");

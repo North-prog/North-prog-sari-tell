@@ -12,3 +12,9 @@ coverage/
 .vscode/
 .idea/
 *.tsbuildinfo
+
+# Generated Prisma Client
+/apps/api/src/generated/
+
+# Next.js static export
+/apps/web/out/

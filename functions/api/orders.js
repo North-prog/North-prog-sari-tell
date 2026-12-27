@@ -1,0 +1,37 @@
+// Prices are decided here, never taken from the browser. Keep in sync with the storefront.
+const PRODUCTS = {
+  "smart-watch-active": 2490000,
+  "wireless-noise-cancelling-headphones": 3850000,
+  "fast-charge-power-bank": 1790000,
+  "gan-wall-charger": 1250000,
+  "minimal-mobile-accessories": 690000,
+  "smart-home-gadget": 580000
+};
+
+const fail = (error) => Response.json({ error }, { status: 400 });
+const latin = (v) => String(v ?? "").replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x06f0).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x0660);
+
+export async function onRequestPost({ request, env }) {
+  const body = await request.json().catch(() => null);
+  if (!body) return fail("درخواست نامعتبر است.");
+  const name = String(body.name ?? "").trim();
+  const phone = latin(body.phone).replace(/[\s-]/g, "");
+  const address = String(body.address ?? "").trim();
+  if (name.length < 3 || name.length > 80) return fail("نام را کامل وارد کنید.");
+  if (!/^09\d{9}$/.test(phone)) return fail("شماره موبایل درست نیست.");
+  if (address.length < 10 || address.length > 500) return fail("نشانی را کامل وارد کنید.");
+  if (!Array.isArray(body.items) || !body.items.length || body.items.length > 30) return fail("سبد خرید نامعتبر است.");
+
+  const items = [];
+  for (const item of body.items) {
+    const slug = String(item?.slug);
+    const quantity = item?.quantity;
+    if (!Object.hasOwn(PRODUCTS, slug) || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) return fail("سبد خرید نامعتبر است.");
+    items.push({ slug, variant: String(item.variant ?? "").slice(0, 40), quantity, price: PRODUCTS[slug] });
+  }
+  const total = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const code = "ST-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+  await env.DB.prepare("INSERT INTO orders (code, name, phone, address, items, total) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(code, name, phone, address, JSON.stringify(items), total).run();
+  return Response.json({ code, total }, { status: 201 });
+}

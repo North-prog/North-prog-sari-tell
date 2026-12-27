@@ -18,3 +18,4 @@ coverage/
 
 # Next.js static export
 /apps/web/out/
+.wrangler/

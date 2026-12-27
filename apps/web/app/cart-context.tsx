@@ -24,6 +24,7 @@ type CartContextValue = {
   addItem: (item: Omit<CartItem, "key" | "quantity">, quantity?: number) => void;
   removeOne: (key: string) => void;
   addOne: (key: string) => void;
+  clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -97,7 +98,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     closeCart: () => setIsOpen(false),
     addItem,
     removeOne,
-    addOne
+    addOne,
+    clear: () => setItems([])
   }), [items, isOpen]);
   return <CartContext.Provider value={value}>{children}<CartDrawer /></CartContext.Provider>;
 }
@@ -125,8 +127,8 @@ function CartDrawer() {
           </div>
         </div>)}</div>
         <div className="cart-total"><span>جمع نمایشی سبد</span><b>{formatToman(total)}</b></div>
-        <p className="cart-demo-note">این سبد خرید در همین مرورگر ذخیره می‌شود؛ ثبت سفارش، موجودی و پرداخت هنوز به backend متصل نیستند.</p>
-        <button className="cart-continue" onClick={closeCart}>ادامه مشاهده محصولات</button>
+        <p className="cart-demo-note">این سبد خرید در همین مرورگر ذخیره می‌شود؛ پرداخت آنلاین هنوز فعال نیست و پس از ثبت سفارش تماس می‌گیریم.</p>
+        <a className="cart-continue" style={{ textAlign: "center" }} href="/checkout/">ثبت سفارش</a>
       </> : <div className="cart-empty"><b>کیف خرید خالی است</b><p>محصول موردنظرت را از فروشگاه انتخاب کن.</p><button onClick={closeCart}>بازگشت به فروشگاه</button></div>}
     </aside>
   </div>;

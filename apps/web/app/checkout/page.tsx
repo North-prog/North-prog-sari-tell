@@ -1,11 +1,13 @@
 "use client";
 import { FormEvent, useState } from "react";
 import { useCart } from "../cart-context";
+import { useShop } from "../use-catalog";
 
 const toman = (n: number) => new Intl.NumberFormat("fa-IR").format(n) + " تومان";
 
 export default function CheckoutPage() {
   const { items, total, clear } = useCart();
+  const shipping = Number(useShop().settings.shipping) || 0;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
@@ -36,7 +38,7 @@ export default function CheckoutPage() {
       : <form className="admin-login-card" style={{ padding: 0, border: 0, boxShadow: "none", width: "100%" }} onSubmit={submit}>
           <h1>ثبت سفارش</h1>
           {items.map(i => <p key={i.key}>{i.name} ({i.variant}) × {i.quantity}</p>)}
-          <b>جمع: {toman(total)} + هزینه ارسال</b>
+          <b>جمع: {toman(total + shipping)} {shipping ? `(با ${toman(shipping)} ارسال)` : "+ هزینه ارسال"}</b>
           <label>نام و نام خانوادگی<input name="name" autoComplete="name" required minLength={3} maxLength={80} /></label>
           <label>شماره موبایل<input name="phone" type="tel" autoComplete="tel" dir="ltr" required maxLength={15} /></label>
           <label>نشانی کامل<textarea name="address" autoComplete="street-address" rows={3} required minLength={10} maxLength={500} /></label>

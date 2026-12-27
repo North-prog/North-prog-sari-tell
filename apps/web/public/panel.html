@@ -9,13 +9,24 @@ let key=sessionStorage.getItem("k")||"";
 async function api(body){const r=await fetch("/api/admin",{method:body?"POST":"GET",headers:{Authorization:"Bearer "+key},body:body&&JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.error);return j}
 async function save(body){try{await api(body);$("msg").textContent="ذخیره شد"}catch(e){$("msg").textContent=e.message}}
 async function load(){try{const data=await api();$("login").hidden=true;$("msg").textContent="";const app=$("app");app.replaceChildren(el("button",{textContent:"بروزرسانی",onclick:load}),el("h2",{textContent:"سفارش‌ها"}));
+const sold=data.orders.filter(o=>o.status!=="cancelled");app.append(el("section",{textContent:"سفارش جدید: "+data.orders.filter(o=>o.status==="new").length+" | تعداد: "+sold.length+" | فروش: "+sold.reduce((s,o)=>s+o.total,0).toLocaleString("fa-IR")+" تومان (۲۰۰ سفارش آخر)"}));
+const q=el("input",{placeholder:"جست‌وجوی سفارش: نام، موبایل یا کد",oninput:()=>app.querySelectorAll("[data-q]").forEach(n=>n.hidden=!n.dataset.q.includes(q.value))});app.append(q);
 for(const o of data.orders){const s=el("select",{onchange:()=>save({type:"order",code:o.code,status:s.value})});for(const[v,t]of Object.entries(LABEL))s.add(new Option(t,v));s.value=o.status;
 const items=JSON.parse(o.items).map(i=>(BASE.find(b=>b[0]===i.slug)?.[1]||i.slug)+" ("+i.variant+") × "+i.quantity).join("\n");
-app.append(el("section",{},el("b",{textContent:o.code+" | "+o.total.toLocaleString("fa-IR")+" تومان"}),el("p",{textContent:o.name+" | "+o.phone+"\n"+o.address+"\n"+items}),s))}
-app.append(el("h2",{textContent:"محصولات"}));
+const card=app.appendChild(el("section",{},el("b",{textContent:o.code+" | "+o.total.toLocaleString("fa-IR")+" تومان"}),el("p",{textContent:o.name+" | "+o.phone+"\n"+o.address+"\n"+items}),s));card.dataset.q=o.code+o.name+o.phone}
+extras(app,data);app.append(el("h2",{textContent:"محصولات اولیه"}));
 for(const[slug,name,price]of BASE){const c=data.products.find(p=>p.slug===slug)||{};const n=el("input",{value:c.name||name}),p=el("input",{type:"number",min:1,value:c.price||price}),h=el("input",{type:"checkbox",checked:!!c.hidden});
 app.append(el("section",{},n,p,el("label",{},h,"مخفی"),el("button",{textContent:"ذخیره",onclick:()=>save({type:"product",slug,name:n.value,price:Number(p.value),hidden:h.checked})})))}
 }catch(e){$("msg").textContent=e.message;$("login").hidden=false}}
+const CATS=["ساعت هوشمند","صوتی و تصویری","شارژر و پاوربانک","لوازم جانبی موبایل","خانه هوشمند","کامپیوتر و لپ‌تاپ","گجت‌های خاص"];
+const field=(label,value="",type="text")=>{const i=el("input",{type,value});return[el("label",{},label+" ",i),i]};
+async function shrink(file){const b=await createImageBitmap(file),k=Math.min(1,700/Math.max(b.width,b.height)),c=el("canvas",{width:Math.round(b.width*k),height:Math.round(b.height*k)}),x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return c.toDataURL("image/jpeg",0.75)}
+function productForm(p={}){const[ln,n]=field("نام",p.name),[lp,price]=field("قیمت (تومان)",p.price,"number"),[lc,colors]=field("رنگ‌ها (با ویرگول)",p.colors),[ld,d]=field("توضیح",p.description),[lf,f]=field("عکس","","file"),[lh,h]=field("مخفی","","checkbox");f.accept="image/*";h.checked=!!p.hidden;
+const cat=el("select");CATS.forEach(c=>cat.add(new Option(c,c)));cat.value=p.category||CATS[0];
+const go=el("button",{textContent:p.slug?"ذخیره":"افزودن محصول",onclick:async()=>{go.disabled=true;try{const image=f.files[0]?await shrink(f.files[0]):p.image||"";await api({type:"save-product",slug:p.slug||"p-"+Date.now(),name:n.value,price:Number(price.value),category:cat.value,colors:colors.value,description:d.value,image,hidden:h.checked});await load();$("msg").textContent="ذخیره شد"}catch(e){$("msg").textContent=e.message}go.disabled=false}});
+const box=el("section",{},ln,lp,cat,lc,ld,lf,lh,go);if(p.slug)box.append(el("button",{textContent:"حذف",onclick:async()=>{if(confirm("«"+p.name+"» حذف شود؟")){await save({type:"delete-product",slug:p.slug});load()}}}));return box}
+function extras(app,data){const s=data.settings,[lb,b]=field("متن نوار بالا",s.banner),[lp,ph]=field("تلفن",s.phone),[la,a]=field("آدرس",s.address),[ls,sh]=field("هزینه ارسال (تومان)",s.shipping,"number");
+app.append(el("h2",{textContent:"اطلاعات فروشگاه"}),el("section",{},lb,lp,la,ls,el("button",{textContent:"ذخیره",onclick:()=>save({type:"settings",banner:b.value,phone:ph.value,address:a.value,shipping:sh.value})})),el("h2",{textContent:"محصول جدید"}),productForm(),...data.extra.map(productForm))}
 $("login").onsubmit=e=>{e.preventDefault();key=$("key").value;sessionStorage.setItem("k",key);load()};
 if(key)load();
 </script>
